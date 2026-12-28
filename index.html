@@ -159,10 +159,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-
-  /* TOP画面のヘッダーとフッターの間に収める */
-  flex: 1 1 0;
-  min-height: 0;
+  min-height: 100vh;
   width: 100%;
 }
 
@@ -173,31 +170,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+
+  /* 不透明度30%＝透明度70% */
   opacity: 0.3;
+
   z-index: 0;
   pointer-events: none;
-}
-
-/* 暗めのフィルター */
-.top-bg-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(3, 10, 30, 0.35);
-  z-index: 1;
-  pointer-events: none;
-}
-
-/* TOP画面コンテンツ */
-.top-main-content {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0;
 }
 
 /* 動画の上に重ねる暗いフィルター */
@@ -519,45 +497,50 @@
     width: 68px; height: 68px; object-fit: contain; flex-shrink: 0;
     filter: drop-shadow(0 0 14px rgba(255, 214, 107, 0.85));
   }
-  /* ゲーム全体の画面比率を維持 */
-.app-shell {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  height: 100dvh;
-  margin: 0 auto;
-  overflow: hidden;
-}
 
-/* 各画面をアプリ枠いっぱいに固定 */
-.screen {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
 
-/* バトル画面も同じサイズを維持 */
-#battleScreen {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-ruby {
-  ruby-position: over;
-}
+  /* TOPへ戻ったときに表示する広告ポップアップ */
+  .ad-overlay {
+    position: fixed; inset: 0; z-index: 9999; display: none;
+    align-items: center; justify-content: center; padding: 18px;
+    background: rgba(3, 6, 20, 0.82); backdrop-filter: blur(7px);
+  }
+  .ad-overlay.show { display: flex; }
+  .ad-dialog {
+    position: relative; width: min(100%, 440px); max-height: 88vh; overflow-y: auto;
+    padding: 16px; border: 1px solid rgba(104,229,239,.65); border-radius: 20px;
+    background: linear-gradient(145deg, #111936, #251448 75%, #102b3d);
+    box-shadow: 0 0 45px rgba(104,229,239,.22), 0 18px 60px rgba(0,0,0,.65);
+    text-align: center;
+  }
+  .ad-banner-link { display: block; color: inherit; text-decoration: none; }
+  .ad-banner-image { display: block; width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; margin: 10px auto; }
+  .ad-banner-placeholder {
+    display: grid; place-items: center; min-height: 145px; margin: 10px 0;
+    border-radius: 12px; border: 1px dashed rgba(104,229,239,.55);
+    background: linear-gradient(135deg, rgba(104,229,239,.12), rgba(232,121,249,.18));
+    color: #68e5ef; font-size: 30px; font-weight: 900; letter-spacing: .08em;
+  }
+  .ad-close-btn { margin-top: 12px; padding: 9px 24px; border-radius: 999px; background: #ffd66b; color: #211633; font-weight: 900; }
 
-rt {
-  font-size: 0.5em;
-  color: #6b9497;
-  font-weight: bold;
-  letter-spacing: 0.05em;
-}
 </style>
 </head>
 <body>
+
+<!-- 広告ポップアップ：画像・文言・リンクは下の ADVERTISEMENTS 配列で変更できます -->
+<div id="adOverlay" class="ad-overlay" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="ad-dialog">
+    <div class="text-[10px] font-black tracking-[0.2em] text-[#68e5ef]">SPONSORED</div>
+    <div id="adTitle" class="text-xl font-black text-white mt-2">広告タイトル</div>
+    <a id="adLink" class="ad-banner-link" href="#" target="_blank" rel="noopener noreferrer">
+      <img id="adImage" class="ad-banner-image" alt="広告バナー" style="display:none">
+      <div id="adPlaceholder" class="ad-banner-placeholder">YOUR AD</div>
+      <div id="adDescription" class="text-sm font-bold text-[#d4daf7] px-2">広告の説明文</div>
+      <div id="adCta" class="inline-block mt-3 px-5 py-2 rounded-full bg-gradient-to-r from-[#68e5ef] to-[#38e89e] text-[#10152d] text-sm font-black">詳しくはこちら ▶</div>
+    </a>
+    <button id="closeAdBtn" type="button" class="ad-close-btn">広告を閉じてTOPへ</button>
+  </div>
+</div>
 
 <div class="app-shell">
 
@@ -603,8 +586,7 @@ rt {
       </p>
 
       <h1 class="text-2xl font-black text-white leading-tight drop-shadow-[0_4px_20px_rgba(104,229,239,0.4)] mb-1">
-       <ruby>日本語<rt>にほんご</rt></ruby>で、
-<ruby>撃<rt>う</rt></ruby>ちぬけ。
+        日本語で、撃ちぬけ。
       </h1>
 
       <!-- TOP画面の選択中キャラクター表示 -->
@@ -631,7 +613,7 @@ rt {
           id="openShopBtn"
           class="px-2.5 py-1 rounded-full bg-[#ffd66b] text-[#211633] text-[11px] font-black cursor-pointer"
         >
-         <ruby>キャラ選択<rt>きゃらせんたく</rt></ruby>・<ruby>育成<rt>いくせい</rt></ruby>
+          キャラ選択・育成（CHARA/UPGRADE）
         </button>
 
         <button
@@ -649,7 +631,7 @@ rt {
         <div class="flex items-center justify-between mb-1.5">
 
           <div class="text-xs font-black text-[#ffd66b]">
-            🗺️ <ruby>ステージ選択<rt>せんたく</rt></ruby>（10/20/30はBOSS）
+            🗺️ ステージ選択（10/20/30はBOSS）
           </div>
 
           <div class="text-[11px] font-bold text-[#68e5ef]">
@@ -670,7 +652,7 @@ rt {
         >
           STAGE
           <span id="selectedStageBtnNum">1</span>
-          に<ruby>出撃<rt>しゅつげき</rt></ruby> ▶
+          に出撃 ▶
         </button>
 
         <!-- 続きから再開 -->
@@ -678,8 +660,7 @@ rt {
           id="resumeBtn"
           class="resume-btn hidden w-full py-2 rounded-xl text-sm cursor-pointer mt-1.5"
         >
-         <ruby>続<rt>つづ</rt></ruby>きから
-<ruby>再開<rt>さいかい</rt></ruby> ▶
+          続きから再開 ▶
         </button>
 
       </div>
@@ -692,10 +673,7 @@ rt {
     </div>
 
     <div class="text-center text-[10px] text-[#b8c0e8]/75 pb-1">
-      <ruby>進行<rt>しんこう</rt></ruby>・
-<ruby>育成<rt>いくせい</rt></ruby>は
-<ruby>自動<rt>じどう</rt></ruby>セーブ｜
-<ruby>最高<rt>さいこう</rt></ruby>コンボ：｜最高コンボ：<b id="bestComboText" class="text-[#ffd66b]">0</b>
+      進行・育成は自動セーブ｜最高コンボ：<b id="bestComboText" class="text-[#ffd66b]">0</b>
     </div>
   </section>
 
@@ -705,8 +683,7 @@ rt {
       <button id="closeShopBtn" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-bold cursor-pointer">
         ← もどる
       </button>
-      <div class="font-black text-base text-[#ffd66b]">🛒 <ruby>キャラ<rt>きゃら</rt></ruby>・
-<ruby>育成<rt>いくせい</rt></ruby></div>
+      <div class="font-black text-base text-[#ffd66b]">🛒 キャラ・育成</div>
       <div class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold">
         🪙 <b id="shopCoins" class="text-[#68e5ef]">0</b>
       </div>
@@ -715,11 +692,7 @@ rt {
     <div id="shopList" class="flex-1 overflow-y-auto space-y-3 py-1"></div>
 
     <div class="text-center text-[10px] text-[#b8c0e8]/80 pt-2">
-      <ruby>各<rt>かく</rt></ruby>キャラの
-<ruby>攻撃力<rt>こうげきりょく</rt></ruby> /
-<ruby>会心率<rt>かいしんりつ</rt></ruby> /
-<ruby>体力<rt>たいりょく</rt></ruby> を
-<ruby>強化可能<rt>きょうかかのう</rt></ruby>（上限Lv：N=20 R=30 SR=50 SSR=70）
+      各キャラの 攻撃力 / 会心率 / 体力 を強化可能（上限Lv：N=20 R=30 SR=50 SSR=70）
     </div>
   </section>
 
@@ -760,7 +733,7 @@ rt {
       </div>
 
       <div class="mt-3 rounded-xl bg-white/5 border border-white/10 p-3 text-left text-[11px] text-[#d4daf7] space-y-1">
-        <div class="font-black text-[#ffd66b]">📋 <ruby>排出<rt>はいしゅつ</rt></ruby>ラインナップ（被り時は+300コイン）</div>
+        <div class="font-black text-[#ffd66b]">📋 排出ラインナップ（被り時は+300コイン）</div>
         <div>・<span class="text-[#ffd66b] font-black">SSR (3%)</span>：アレス、セラ（上限Lv.70）</div>
         <div>・<span class="text-[#f0abfc] font-black">SR (10%)</span>：レオ、ルナ（上限Lv.50）</div>
         <div>・<span class="text-[#68e5ef] font-black">R (50%)</span>：エリカ、カイト、エレン（上限Lv.30）</div>
@@ -768,10 +741,7 @@ rt {
     </div>
 
     <div class="text-center text-[11px] text-[#b8c0e8]/75 pb-1">
-      <ruby>当<rt>あ</rt></ruby>たったキャラは
-<ruby>自動<rt>じどう</rt></ruby>で
-<ruby>仲間<rt>なかま</rt></ruby>になり、
-すぐ<ruby>育成<rt>いくせい</rt></ruby>できます。
+      当たったキャラは自動で仲間になり、すぐ育成できます
     </div>
   </section>
 
@@ -897,36 +867,17 @@ rt {
   </section>
 
   <!-- セーブ確認モーダル -->
-<div id="quitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4">
-  <div class="cyber-panel p-5 max-w-xs w-full text-center">
-    <div class="text-2xl mb-1">💾</div>
-
-    <h3 class="text-base font-black mb-1">
-      <ruby>セーブ<rt>せーぶ</rt></ruby>して
-      <ruby>戻<rt>もど</rt></ruby>りますか？
-      <div class="text-[10px] text-[#68e5ef] mt-1">Save and return?</div>
-    </h3>
-
-    <p class="text-[11px] text-[#b8c0e8] mb-4">
-      ホーム画面の「続きから再開」でここから遊べます。
-      <div class="text-[10px] text-[#68e5ef] mt-1">
-        You can resume playing from here using "Continue" on the home screen.
+  <div id="quitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+    <div class="cyber-panel p-5 max-w-xs w-full text-center">
+      <div class="text-2xl mb-1">💾</div>
+      <h3 class="text-base font-black mb-1">セーブして戻りますか？</h3>
+      <p class="text-[11px] text-[#b8c0e8] mb-4">ホーム画面の「続きから再開」でここから遊べます。</p>
+      <div class="flex gap-2.5">
+        <button id="modalCancel" class="flex-1 py-2.5 rounded-xl bg-white/10 border border-white/20 font-bold text-xs cursor-pointer">続ける</button>
+        <button id="modalConfirm" class="flex-1 py-2.5 rounded-xl bg-[#38e89e] text-[#0b2419] font-black text-xs cursor-pointer">セーブして戻る</button>
       </div>
-    </p>
-
-    <div class="flex gap-2.5">
-      <button id="modalCancel" class="flex-1 py-2.5 rounded-xl bg-white/10 border border-white/20 font-bold text-xs cursor-pointer">
-        <ruby>続<rt>つづ</rt></ruby>ける
-        <div class="text-[9px] opacity-80">Continue</div>
-      </button>
-
-      <button id="modalConfirm" class="flex-1 py-2.5 rounded-xl bg-[#38e89e] text-[#0b2419] font-black text-xs cursor-pointer">
-        セーブして<ruby>戻<rt>もど</rt></ruby>る
-        <div class="text-[9px] opacity-80">Save & Return</div>
-      </button>
     </div>
   </div>
-</div>
 
 </div>
 
@@ -946,183 +897,16 @@ const FIXED_BOSSES = {
 
 // キャラクター定義（top/win/cry/idle/shoot/damage画像・基礎値：atk, crit%, hp）
 const CHARACTERS = [
-  {
-    id: "default",
-    name: "パイロット",
-    nameEn: "Pilot",
-    rarity: "N",
-    maxLv: 20,
-    price: 0,
-    top: "chara/player_top.png",
-    win: "chara/player_win.png",
-    cry: "chara/player_cry.png",
-    idle: "chara/player_idle.png",
-    shoot: "chara/player_shoot.png",
-    damage: "chara/player_damage.png",
-    emoji: "🧑‍🚀",
-    baseAtk: 2,
-    baseCrit: 5,
-    baseHp: 3,
-    skillName: "リペア+",
-    skillNameEn: "Repair+",
-    skillDesc: "HPを3回復",
-    skillDescEn: "Recover 3 HP"
-  },
-  {
-    id: "erika",
-    name: "エリカ",
-    nameEn: "Erika",
-    rarity: "R",
-    maxLv: 30,
-    price: 500,
-    top: "chara/erika_top.png",
-    win: "chara/erika_win.png",
-    cry: "chara/erika_cry.png",
-    idle: "chara/erika_idle.png",
-    shoot: "chara/erika_shoot.png",
-    damage: "chara/erika_damage.png",
-    emoji: "🧙‍♀️",
-    baseAtk: 3,
-    baseCrit: 10,
-    baseHp: 4,
-    skillName: "守護結界",
-    skillNameEn: "Guardian Barrier",
-    skillDesc: "次のダメージを1回無効化＋サブモンスター消去",
-    skillDescEn: "Block the next hit and remove sub-monsters"
-  },
-  {
-    id: "kaito",
-    name: "カイト",
-    nameEn: "Kaito",
-    rarity: "R",
-    maxLv: 30,
-    price: 600,
-    top: "chara/kaito_top.png",
-    win: "chara/kaito_win.png",
-    cry: "chara/kaito_cry.png",
-    idle: "chara/kaito_idle.png",
-    shoot: "chara/kaito_shoot.png",
-    damage: "chara/kaito_damage.png",
-    emoji: "🔫",
-    baseAtk: 4,
-    baseCrit: 15,
-    baseHp: 3,
-    skillName: "必中スナイプ",
-    skillNameEn: "Sure-Hit Snipe",
-    skillDesc: "ボスにATK×4ダメージ",
-    skillDescEn: "Deal 4× ATK damage to the boss"
-  },
-  {
-    id: "mia",
-    name: "エレン",
-    nameEn: "Ellen",
-    rarity: "R",
-    maxLv: 30,
-    price: 600,
-    top: "chara/mia_top.png",
-    win: "chara/mia_win.png",
-    cry: "chara/mia_cry.png",
-    idle: "chara/mia_idle.png",
-    shoot: "chara/mia_shoot.png",
-    damage: "chara/mia_damage.png",
-    emoji: "🧝‍♀️",
-    baseAtk: 3,
-    baseCrit: 12,
-    baseHp: 5,
-    skillName: "コンボヒール",
-    skillNameEn: "Combo Heal",
-    skillDesc: "HPを2回復＋コンボを3加算",
-    skillDescEn: "Recover 2 HP and add 3 combos"
-  },
-  {
-    id: "reo",
-    name: "レオ",
-    nameEn: "Leo",
-    rarity: "SR",
-    maxLv: 50,
-    price: 1500,
-    top: "chara/reo_top.png",
-    win: "chara/reo_win.png",
-    cry: "chara/reo_cry.png",
-    idle: "chara/reo_idle.png",
-    shoot: "chara/reo_shoot.png",
-    damage: "chara/reo_damage.png",
-    emoji: "🥷",
-    baseAtk: 6,
-    baseCrit: 20,
-    baseHp: 5,
-    skillName: "影縫い斬り",
-    skillNameEn: "Shadow Bind Slash",
-    skillDesc: "ボスにATK×4ダメージ＋サブモンスター消去",
-    skillDescEn: "Deal 4× ATK damage to the boss and remove sub-monsters"
-  },
-  {
-    id: "luna",
-    name: "ルナ",
-    nameEn: "Luna",
-    rarity: "SR",
-    maxLv: 50,
-    price: 1800,
-    top: "chara/luna_top.png",
-    win: "chara/luna_win.png",
-    cry: "chara/luna_cry.png",
-    idle: "chara/luna_idle.png",
-    shoot: "chara/luna_shoot.png",
-    damage: "chara/luna_damage.png",
-    emoji: "👸",
-    baseAtk: 5,
-    baseCrit: 18,
-    baseHp: 6,
-    skillName: "星の祝福",
-    skillNameEn: "Star's Blessing",
-    skillDesc: "ボスにATK×3＋HPを3回復",
-    skillDescEn: "Deal 3× ATK damage to the boss and recover 3 HP"
-  },
-  {
-    id: "ares",
-    name: "アレス",
-    nameEn: "Ares",
-    rarity: "SSR",
-    maxLv: 70,
-    price: 3000,
-    top: "chara/ares_top.png",
-    win: "chara/ares_win.png",
-    cry: "chara/ares_cry.png",
-    idle: "chara/ares_idle.png",
-    shoot: "chara/ares_shoot.png",
-    damage: "chara/ares_damage.png",
-    emoji: "⚔️",
-    baseAtk: 9,
-    baseCrit: 25,
-    baseHp: 7,
-    skillName: "聖剣解放",
-    skillNameEn: "Holy Sword Unleashed",
-    skillDesc: "ボスにATK×5＋HPを2回復",
-    skillDescEn: "Deal 5× ATK damage to the boss and recover 2 HP"
-  },
-  {
-    id: "sera",
-    name: "セラ",
-    nameEn: "Sera",
-    rarity: "SSR",
-    maxLv: 70,
-    price: 3000,
-    top: "chara/sera_top.png",
-    win: "chara/sera_win.png",
-    cry: "chara/sera_cry.png",
-    idle: "chara/sera_idle.png",
-    shoot: "chara/sera_shoot.png",
-    damage: "chara/sera_damage.png",
-    emoji: "👼",
-    baseAtk: 8,
-    baseCrit: 22,
-    baseHp: 8,
-    skillName: "天使の奇跡",
-    skillNameEn: "Angel's Miracle",
-    skillDesc: "HP全回復＋ボスにATK×4＋サブモンスター消去",
-    skillDescEn: "Fully restore HP, deal 4× ATK damage to the boss, and remove sub-monsters"
-  }
+  { id: "default", name: "パイロット", rarity: "N", maxLv: 20, price: 0, top: "chara/player_top.png", win: "chara/player_win.png", cry: "chara/player_cry.png", idle: "chara/player_idle.png", shoot: "chara/player_shoot.png", damage: "chara/player_damage.png", emoji: "🧑‍🚀", baseAtk: 2, baseCrit: 5, baseHp: 3, skillName: "リペア+", skillDesc: "HPを3回復" },
+  { id: "erika", name: "エリカ", rarity: "R", maxLv: 30, price: 500, top: "chara/erika_top.png", win: "chara/erika_win.png", cry: "chara/erika_cry.png", idle: "chara/erika_idle.png", shoot: "chara/erika_shoot.png", damage: "chara/erika_damage.png", emoji: "🧙‍♀️", baseAtk: 3, baseCrit: 10, baseHp: 4, skillName: "守護結界", skillDesc: "次のダメージを1回無効化＋サブモンスター消去" },
+  { id: "kaito", name: "カイト", rarity: "R", maxLv: 30, price: 600, top: "chara/kaito_top.png", win: "chara/kaito_win.png", cry: "chara/kaito_cry.png", idle: "chara/kaito_idle.png", shoot: "chara/kaito_shoot.png", damage: "chara/kaito_damage.png", emoji: "🔫", baseAtk: 4, baseCrit: 15, baseHp: 3, skillName: "必中スナイプ", skillDesc: "ボスにATK×4ダメージ" },
+  { id: "mia", name: "エレン", rarity: "R", maxLv: 30, price: 600, top: "chara/mia_top.png", win: "chara/mia_win.png", cry: "chara/mia_cry.png", idle: "chara/mia_idle.png", shoot: "chara/mia_shoot.png", damage: "chara/mia_damage.png", emoji: "🧝‍♀️", baseAtk: 3, baseCrit: 12, baseHp: 5, skillName: "コンボヒール", skillDesc: "HPを2回復＋コンボを3加算" },
+  { id: "reo", name: "レオ", rarity: "SR", maxLv: 50, price: 1500, top: "chara/reo_top.png", win: "chara/reo_win.png", cry: "chara/reo_cry.png", idle: "chara/reo_idle.png", shoot: "chara/reo_shoot.png", damage: "chara/reo_damage.png", emoji: "🥷", baseAtk: 6, baseCrit: 20, baseHp: 5, skillName: "影縫い斬り", skillDesc: "ボスにATK×4ダメージ＋サブモンスター消去" },
+  { id: "luna", name: "ルナ", rarity: "SR", maxLv: 50, price: 1800, top: "chara/luna_top.png", win: "chara/luna_win.png", cry: "chara/luna_cry.png", idle: "chara/luna_idle.png", shoot: "chara/luna_shoot.png", damage: "chara/luna_damage.png", emoji: "👸", baseAtk: 5, baseCrit: 18, baseHp: 6, skillName: "星の祝福", skillDesc: "ボスにATK×3＋HPを3回復" },
+  { id: "ares", name: "アレス", rarity: "SSR", maxLv: 70, price: 3000, top: "chara/ares_top.png", win: "chara/ares_win.png", cry: "chara/ares_cry.png", idle: "chara/ares_idle.png", shoot: "chara/ares_shoot.png", damage: "chara/ares_damage.png", emoji: "⚔️", baseAtk: 9, baseCrit: 25, baseHp: 7, skillName: "聖剣解放", skillDesc: "ボスにATK×5＋HPを2回復" },
+  { id: "sera", name: "セラ", rarity: "SSR", maxLv: 70, price: 3000, top: "chara/sera_top.png", win: "chara/sera_win.png", cry: "chara/sera_cry.png", idle: "chara/sera_idle.png", shoot: "chara/sera_shoot.png", damage: "chara/sera_damage.png", emoji: "👼", baseAtk: 8, baseCrit: 22, baseHp: 8, skillName: "天使の奇跡", skillDesc: "HP全回復＋ボスにATK×4＋サブモンスター消去" }
 ];
+
 // キャラ別スキルSE
 const SKILL_SOUNDS = {
   default: "sound/player_skill.mp3",
@@ -1816,6 +1600,49 @@ orbEmoji.src = "gacha_icon.gif";
   $("gachaResultSub").textContent = "👑 SSR：3% ／ 🌟 SR：10% ／ ✨ R：50% ／ 🎁 ボーナス：37%";
 }
 
+// ==================== ランダム広告設定 ====================
+// 広告を増やすときは、この配列に { title, description, image, url, cta } を追加してください。
+// image は画像ファイルのパス（例: "ads/banner01.jpg"）。画像なしなら空文字でOK。
+// url はクリック先URL。外部リンクを使わない場合は "#" にしてください。
+const ADVERTISEMENTS = [
+  { title: "広告スペース A", description: "ここに広告の説明文を入力してください。", image: "", url: "#", cta: "詳しくはこちら ▶" },
+  { title: "広告スペース B", description: "おすすめの商品・サービスを紹介できます。", image: "", url: "#", cta: "サイトを見る ▶" },
+  { title: "広告スペース C", description: "バナー画像とリンク先を自由に設定できます。", image: "", url: "#", cta: "今すぐチェック ▶" }
+];
+let lastAdIndex = -1;
+
+function showRandomAd() {
+  if (!ADVERTISEMENTS.length) return;
+  let index = Math.floor(Math.random() * ADVERTISEMENTS.length);
+  if (ADVERTISEMENTS.length > 1 && index === lastAdIndex) {
+    index = (index + 1 + Math.floor(Math.random() * (ADVERTISEMENTS.length - 1))) % ADVERTISEMENTS.length;
+  }
+  lastAdIndex = index;
+  const ad = ADVERTISEMENTS[index];
+  const image = $("adImage");
+  const placeholder = $("adPlaceholder");
+  $("adTitle").textContent = ad.title || "お知らせ";
+  $("adDescription").textContent = ad.description || "";
+  $("adCta").textContent = ad.cta || "詳しくはこちら ▶";
+  $("adLink").href = ad.url || "#";
+  if (ad.image) {
+    image.src = ad.image;
+    image.alt = ad.title || "広告バナー";
+    image.style.display = "block";
+    placeholder.style.display = "none";
+    image.onerror = () => { image.style.display = "none"; placeholder.style.display = "grid"; };
+  } else {
+    image.removeAttribute("src");
+    image.style.display = "none";
+    placeholder.style.display = "grid";
+  }
+  $("adOverlay").classList.add("show");
+}
+
+function closeRandomAd() {
+  $("adOverlay").classList.remove("show");
+}
+
 function showScreen(id) {
   const previousScreen = document.querySelector(".screen.active");
   if (previousScreen && previousScreen.id === "gachaScreen" && id !== "gachaScreen") {
@@ -1825,7 +1652,10 @@ function showScreen(id) {
   $(id).classList.add("active");
   syncAudioButtons();
   updateScreenBgm(id);
-  if (id === "homeScreen") updateHeaderStats();
+  if (id === "homeScreen") {
+    updateHeaderStats();
+    if (previousScreen && previousScreen.id !== "homeScreen") showRandomAd();
+  }
   if (id === "shopScreen") renderShop();
   if (id === "gachaScreen") {
     // 戻ってきたタイミングでも初期化し、画面外で抽選が完了した場合にも対応。
@@ -2409,6 +2239,8 @@ function finishGame() {
 }
 
 // ==================== イベント登録 ====================
+$("closeAdBtn").addEventListener("click", closeRandomAd);
+$("adOverlay").addEventListener("click", (event) => { if (event.target.id === "adOverlay") closeRandomAd(); });
 $("audioToggleBtn").addEventListener("click", toggleSound);
 $("battleAudioToggleBtn").addEventListener("click", toggleSound);
 $("openShopBtn").addEventListener("click", () => { playUpgradeSound(); showScreen("shopScreen"); });
