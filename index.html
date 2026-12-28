@@ -271,8 +271,13 @@
 
   /* ==================== バトル画面 ==================== */
   #battleScreen {
-    position: absolute; inset: 0;
-    background-size: cover; background-position: center; background-repeat: no-repeat;
+    position: absolute;
+    inset: 0;
+    transform: translate3d(0, 0, 0) scale(1);
+    backface-visibility: hidden;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
   }
 
   .battle-overlay {
@@ -297,19 +302,12 @@
 
   #battleScreen.shake { animation: screenShake 0.3s cubic-bezier(.36,.07,.19,.97); }
   @keyframes screenShake {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    20%      { transform: translate3d(-4px, 2px, 0) scale(1); }
+    40%      { transform: translate3d(4px, -2px, 0) scale(1); }
+    60%      { transform: translate3d(-3px, -1px, 0) scale(1); }
+    80%      { transform: translate3d(3px, 1px, 0) scale(1); }
   }
-  10%, 90% {
-    transform: translate3d(-3px, 1px, 0) scale(1);
-  }
-  25%, 75% {
-    transform: translate3d(4px, -2px, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-5px, 2px, 0) scale(1);
-  }
-}
 
   .top-hud {
     position: relative; z-index: 25;
@@ -480,15 +478,9 @@
   }
   .skill-flash.active { animation: skillFlashAnim 0.65s ease-out; }
   @keyframes skillFlashAnim {
-  0% {
-    opacity: 0.95;
-    transform: none;
+    0% { opacity: 0.95; transform: none; }
+    100% { opacity: 0; transform: none; }
   }
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
 
   .skill-cutin {
     position: absolute; left: 0; right: 0; top: 34%; z-index: 39;
@@ -500,6 +492,8 @@
     border-bottom: 2px solid rgba(104, 229, 239, 0.9);
     box-shadow: 0 0 36px rgba(168, 85, 247, 0.65);
     transform: translateX(-100%) skewX(-10deg);
+    will-change: transform, opacity;
+    backface-visibility: hidden;
   }
   .skill-cutin.active { animation: cutinSlide 1.05s cubic-bezier(.16,1,.3,1) forwards; }
   @keyframes cutinSlide {
@@ -512,7 +506,6 @@
     width: 68px; height: 68px; object-fit: contain; flex-shrink: 0;
     filter: drop-shadow(0 0 14px rgba(255, 214, 107, 0.85));
   }
-
 
   /* TOPへ戻ったときに表示する広告ポップアップ */
   .ad-overlay {
@@ -702,7 +695,6 @@
   </div>
 
 </div>
-    </div>
 
     <div class="text-center text-[10px] text-[#b8c0e8]/75 pb-1">
       進行・育成は自動セーブ｜最高コンボ：<b id="bestComboText" class="text-[#ffd66b]">0</b>
@@ -953,6 +945,7 @@ const SKILL_SOUNDS = {
 
 let soundEnabled = true;
 let currentSkillAudio = null;
+let shakeResetTimer = null;
 
 function stopSkillSound() {
   if (currentSkillAudio) {
@@ -976,6 +969,18 @@ function playSkillSound(charId) {
 }
 
 let shockwaves = [];
+
+function triggerBattleShake() {
+  const scr = $("battleScreen");
+  scr.classList.remove("shake");
+  void scr.offsetWidth;
+  scr.classList.add("shake");
+  if (shakeResetTimer) clearTimeout(shakeResetTimer);
+  shakeResetTimer = setTimeout(() => {
+    scr.classList.remove("shake");
+    scr.style.transform = "translate3d(0, 0, 0) scale(1)";
+  }, 1100);
+}
 
 function triggerSkillCutin(ch) {
   const flash = $("skillFlash");
@@ -1001,8 +1006,7 @@ function triggerSkillCutin(ch) {
 
   cutin.classList.remove("active"); void cutin.offsetWidth; cutin.classList.add("active");
 
-  const scr = $("battleScreen");
-  scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add("shake");
+  triggerBattleShake();
 }
 
 function useSkill() {
@@ -1402,28 +1406,9 @@ const questionSets = {
 { q: "今、外にいるんです。＜きたく＞したら、もう一度<ruby>電話<rt>でんわ</rt></ruby>します。", a: "帰宅", ops: ["帰家", "着家", "帰宅", "着宅"] },
 { q: "＜つめたい＞ジュースを飲んだ。", a: "冷たい", ops: ["冷たい", "凍たい", "寒たい", "涼たい"] },
 { q: "<ruby>風邪<rt>かぜ</rt></ruby>のときは<ruby>睡眠<rt>すいみん</rt></ruby>と＜えいよう＞をしっかりとってくださいね。", a: "栄養", ops: ["体調", "休養", "栄養", "治療"] },
-
 { q: "<ruby>世界中<rt>せかいじゅう</rt></ruby>の人がこのニュースに＜かんしん＞を持っている。", a: "関心", ops: ["関心", "感心", "完心", "観心"] },
-
-{ q: "<ruby>工場見学<rt>こうじょうけんがく</rt></ruby>をご（　　　）の方は、私にお知らせください。", 
-  a: "<ruby>希望<rt>きぼう</rt></ruby>",
-  ops: [
-    "<ruby>興味<rt>きょうみ</rt></ruby>",
-    "<ruby>期待<rt>きたい</rt></ruby>",
-    "<ruby>確認<rt>かくにん</rt></ruby>",
-    "<ruby>希望<rt>きぼう</rt></ruby>"
-  ]
-},
-
-{ q: "<ruby>息子<rt>むすこ</rt></ruby>の<ruby>進学<rt>しんがく</rt></ruby>のために、<ruby>毎月<rt>まいつき</rt></ruby>（　　　）している。", 
-  a: "<ruby>貯金<rt>ちょきん</rt></ruby>",
-  ops: [
-    "<ruby>貯金<rt>ちょきん</rt></ruby>",
-    "<ruby>税金<rt>ぜいきん</rt></ruby>",
-    "<ruby>現金<rt>げんきん</rt></ruby>",
-    "<ruby>代金<rt>だいきん</rt></ruby>"
-  ]
-},
+{ q: "<ruby>工場見学<rt>こうじょうけんがく</rt></ruby>をご（　　　）の方は、私にお知らせください。", a: "<ruby>希望<rt>きぼう</rt></ruby>", ops: ["<ruby>興味<rt>きょうみ</rt></ruby>", "<ruby>期待<rt>きたい</rt></ruby>", "<ruby>確認<rt>かくにん</rt></ruby>", "<ruby>希望<rt>きぼう</rt></ruby>"] },
+{ q: "<ruby>息子<rt>むすこ</rt></ruby>の<ruby>進学<rt>しんがく</rt></ruby>のために、<ruby>毎月<rt>まいつき</rt></ruby>（　　　）している。", a: "<ruby>貯金<rt>ちょきん</rt></ruby>", ops: ["<ruby>貯金<rt>ちょきん</rt></ruby>", "<ruby>税金<rt>ぜいきん</rt></ruby>", "<ruby>現金<rt>げんきん</rt></ruby>", "<ruby>代金<rt>だいきん</rt></ruby>"] },
 { q: "<ruby>運動<rt>うんどう</rt></ruby>（　　　）なので、ジョギングを始めます。", a: "不足", ops: ["不安", "不足", "不良", "不満"] },
 { q: "<ruby>昨日<rt>きのう</rt></ruby>、何もしないで早く<ruby>寝<rt>ね</rt></ruby>たので、（　　　）元気になった。", a: "すっかり", ops: ["すっかり", "ぐっすり", "はっきり", "ぴったり"] },
 { q: "<ruby>田中<rt>たなか</rt></ruby>さんに花の（　　　　）をたくさんもらいました。", a: "種", ops: ["林", "種", "草", "葉"] },
@@ -1451,165 +1436,7 @@ const questionSets = {
 { q: "彼の長年の努力がやっと世間の人々に＜認め＞られた。", a: "みとめ", ops: ["たしかめ", "ほめ", "みとめ", "もとめ"] },
 { q: "プラスチックの＜原料＞は石油だ。", a: "げんりょう", ops: ["げんちょう", "ざいりょう", "げんりょう", "ちんりょう"] },
 { q: "道路が＜渋滞＞していたので遅刻してしまった。", a: "じゅうたい", ops: ["じゅんたい", "じゅうたい", "じゅたい", "じゅうだい"] },
-{ q: "その＜調子＞でがんばりましょう。", a: "ちょうし", ops: ["ちょこ", "ちょし", "ちょうこ", "ちょうし"] },
-{ q: "夫は毎週水曜日に<ruby>中国文学<rt>ちゅうごくぶんがく</rt></ruby>の<ruby>研究会<rt>けんきゅうかい</rt></ruby>に＜かよって＞います。", a: "通って", ops: ["通って", "走って", "使って", "待って"] },
-  { q: "＜きかい＞があったら、いっしょに食事をしましょう。", a: "機会", ops: ["機害", "機外", "機会", "機械"] },
-  { q: "私は勉強中、よく＜あまい＞ものを食べます。", a: "甘い", ops: ["塩い", "苦い", "辛い", "甘い"] },
-  { q: "<ruby>祖父<rt>そふ</rt></ruby>から家や土地を＜そうぞく＞したけど、その方法は簡単ではなかった。", a: "相続", ops: ["送族", "後続", "相族", "相続"] },
-  { q: "電車がプラットホームに＜つきました＞。", a: "着きました", ops: ["帰きました", "着きました", "届きました", "留きました"] },
-  { q: "<ruby>戦争<rt>せんそう</rt></ruby>のせいであの国の＜けいざい＞は<ruby>悪化<rt>あっか</rt></ruby>している。", a: "経済", ops: ["経財", "経済", "経在", "経材"] },
-
-  { q: "今回新しくできたワクチンの（　）作用が初めて確認された。", a: "副", ops: ["不", "悪", "反", "副"] },
-  { q: "私たちのクラスは女の子がたくさんいて、男の子は（　）です。", a: "少ない", ops: ["強い", "新しい", "少ない", "古い"] },
-  { q: "<ruby>山田<rt>やまだ</rt></ruby>さんの部屋（　）山が見えます。", a: "から", ops: ["で", "に", "へ", "から"] },
-  { q: "専門家が新しいコンピューターウイルスの（　）を<ruby>警告<rt>けいこく</rt></ruby>しています。", a: "流行", ops: ["発達", "成長", "進歩", "流行"] },
-  { q: "お母さんの（　）にならないようにしなさい。", a: "じゃま", ops: ["たのしみ", "べんり", "じゃま", "ひま"] },
-  { q: "最もいい（　）を<ruby>示<rt>しめ</rt></ruby>した会社に仕事をお願いします。", a: "条件", ops: ["要件", "一件", "事件", "条件"] },
-  { q: "お湯が（　）いる音がするね。", a: "わいて", ops: ["わいて", "きえて", "おとして", "だして"] },
-  { q: "誕生日のパーティーに（　）された。", a: "招待", ops: ["紹介", "勉強", "招待", "挨拶"] },
-  { q: "彼女はスピーチで事の<ruby>重大<rt>じゅうだい</rt></ruby>さを何度も（　）した。", a: "強調", ops: ["強力", "強調", "好調", "協調"] },
-  { q: "何かいいアイデアを思い（　）、すぐに紙に書くようにしています。", a: "ついたら", ops: ["はじめたら", "だしたら", "ついたら", "こんだら"] },
-  { q: "開店準備のため<ruby>内装<rt>ないそう</rt></ruby>が<ruby>予想以上<rt>よそういじょう</rt></ruby>にきれいに（　）。", a: "しあがった", ops: ["しあげた", "しあがった", "しこんだ", "しこめた"] },
-  { q: "＜消極的＞な人は気が弱い<ruby>性格<rt>せいかく</rt></ruby>だと<ruby>誤解<rt>ごかい</rt></ruby>されやすい。", a: "しょうきょくてき", ops: ["せいげき", "せいけき", "しょきょく", "しょうきょくてき"] },
-
-  { q: "その<ruby>自動車事故<rt>じどうしゃじこ</rt></ruby>の<ruby>原因<rt>げんいん</rt></ruby>原因は「ながら運転」だという（　）に達した。", a: "結論", ops: ["結論", "結局", "結果", "結構"] },
-  { q: "スポーツは毎日（　）することが大事です。", a: "練習", ops: ["練習", "出席", "予定", "予習"] },
-  { q: "この<ruby>運動靴<rt>うんどうぐつ</rt></ruby>は軽くて（　）やすいです。", a: "はき", ops: ["つけ", "かけ", "き", "はき"] },
-  { q: "健康のために（　）食べたほうがいいです。", a: "ほどほどに", ops: ["それから", "あまり", "ちょうど", "ほどほどに"] },
-  { q: "この料理を作るとき、野菜と肉、どちらを先に（　）ますか。", a: "炒め", ops: ["食べ", "燃え", "断り", "炒め"] },
-  { q: "天気がいいと、ここからスカイツリーが（　）見えます。", a: "はっきり", ops: ["ぐっすり", "はっきり", "ぴったり", "たっぷり"] },
-  { q: "昨日の発表は（　）できた。", a: "うまく", ops: ["うまく", "くさく", "激しく", "わるく"] },
-  { q: "夫は旅（　）のトルコから珍しいスカーフを買ってきてくれました。", a: "先", ops: ["手", "外", "先", "地"] },
-  { q: "彼は長年かけてむすこをオリンピック選手に<ruby>育<rt>そだ</rt></ruby>て（　）。", a: "上げた", ops: ["回った", "受けた", "上げた", "みた"] },
-  { q: "そんなに（　）時間でこの宿題を終わらせることはできません。", a: "短い", ops: ["厳しい", "親しい", "短い", "長い"] },
-  { q: "６時くらいから雨が降るそうだから、かさの（　）をしていったほうがいいと思うよ。", a: "用意", ops: ["用途", "用事", "用件", "用意"] },
-
-  { q: "ちょっと＜いねむり＞しているうちに、降りる駅を行き過ぎてしまった。", a: "居眠り", ops: ["昼眠り", "居眠り", "昼寝り", "居寝り"] },
-  { q: "この高校は部活動が＜さかんな＞ことで有名です。", a: "盛んな", ops: ["豊んな", "盛んな", "勢んな", "強んな"] },
-  { q: "田舎から＜とどいた＞荷物には野菜が入っていた。", a: "届いた", ops: ["着いた", "帰いた", "止いた", "届いた"] },
-  { q: "寒い冬にはやっぱり＜あたたかい＞お茶が一番だ。", a: "温かい", ops: ["暖かい", "温かい", "暑かい", "熱かい"] },
-  { q: "天気予報によると今日は＜さいてい＞気温がマイナス4度まで下がる。", a: "最低", ops: ["最低", "切体", "切低", "最体"] },
-  { q: "長い間準備した試験に不合格になって涙を＜ながした＞。", a: "流した", ops: ["出した", "長した", "流した", "戻した"] },
-  
-  { q: "彼女はその手紙を＜こっそり＞かばんにしまった。", a: "見られないように", ops: ["とられないように", "見られないように", "なくさないように", "忘れないように"] },
-  { q: "昨日の飲み会は本当に＜くだらなかった＞。", a: "つまらなかった", ops: ["たのしかった", "しずかだった", "つまらなかった", "にぎやかだった"] },
-  { q: "彼は＜利口な＞人です。", a: "頭がよい", ops: ["金持ちな", "頭がよい", "自分のことだけを考える", "あまり話さない"] },
-  { q: "来週までに1万字のレポートなんて、本当に＜きつい＞です。", a: "大変だ", ops: ["大変だ", "大事だ", "危険だ", "簡単だ"] },
-  { q: "彼女は歩くのが＜のろい＞。", a: "おそい", ops: ["おそい", "はやい", "すきだ", "きらいだ"] },
-
-  { q: "私は人づきあいが苦手なので＜会合＞などは夫に行ってもらいます。", a: "かいごう", ops: ["かいごう", "かいあい", "あいごう", "あいあい"] },
-  { q: "先生の言ったことが全部＜正しい＞とは言えない。", a: "ただしい", ops: ["さびしい", "かなしい", "ただしい", "おいしい"] },
-  { q: "彼女はかがみに＜映る＞自分を見てびっくりした。", a: "うつる", ops: ["ひかる", "てる", "はる", "うつる"] },
-  { q: "結果も大切だけど＜努力＞したことに意味があるんだよ。", a: "どりょく", ops: ["どうりょく", "どりょく", "きょうりょく", "きょりょく"] },
-  { q: "藤本さんは10年前からソウルで＜暮らして＞います。", a: "くらして", ops: ["くらして", "よらして", "あらして", "もらして"] },
-  { q: "元の書類とその<ruby>翻訳<rt>ほんやく</rt></ruby>を＜比べて＞みたら、いくつか間違った<ruby>表現<rt>ひょうげん</rt></ruby>を見つけた。", a: "くらべて", ops: ["のべて", "すべて", "ならべて", "くらべて"] },
-  { q: "横断歩道を渡ろうとしたら、＜信号＞が赤に変わった。", a: "しんごう", ops: ["しんこう", "しんごう", "しんこ", "しんご"] },
-  { q: "ドルに＜両替＞するため銀行に行ってきます。", a: "りょうがえ", ops: ["りょうかえ", "りょうたい", "りょうがえ", "りょうだい"] },
-
-  { q: "彼は、会社で仕事も（　）スマホばかり見ている。", a: "せずに", ops: ["しても", "せずに", "しなくても", "しようと"] },
-  { q: "私はきゅうりが<ruby>大嫌<rt>だいきら</rt></ruby>いなのに、無理やり友達に（　）。", a: "食べさせられた", ops: ["食べかけられた", "食べさせられた", "食べられた", "食べさせた"] },
-  { q: "きみ、不要なものがないか、箱の中身を確認して（　）かな。", a: "くれない", ops: ["いただかない", "もらわない", "まいらない", "くれない"] },
-  { q: "発表の順番が近づく（　）、<ruby>緊張<rt>きんちょう</rt></ruby>してきた。", a: "につれて", ops: ["をはじめ", "につれて", "をとおして", "になって"] },
-  { q: "昨日送った会議の資料は（　）。", a: "ご覧になりましたか", ops: ["ご覧になりましたか", "拝見しましたか", "見てくれませんか", "ご覧くださいませんか"] },
-  { q: "引っ越した（　）のころは、新しい学校に慣れるのに大変でした。", a: "ばかり", ops: ["ところ", "しばらく", "だけ", "ばかり"] },
-  { q: "少々（　）ください。", a: "お待ち", ops: ["待たれて", "お待ち", "お待ちして", "お待たせ"] },
-  { q: "ほしいのがうりきれだったので、次に人気があるの（　）がまんした。", a: "で", ops: ["も", "に", "で", "を"] },
-    { q: "留学は楽しいこと（　　　）ではない。", a: "ばかり", ops: ["ばかり", "だけ", "ほど", "くらい"] },
-    { q: "仕事に慣れる（　　　）、笑顔でお客様と話せるようになってきた。", a: "にしたがって", ops: ["にしたがって", "あいだに", "ところで", "あとで"] },
-    { q: "三日間降り続けた雨が（　　　）やんだ。", a: "ようやく", ops: ["ようやく", "とつぜん", "すでに", "まもなく"] },
-    { q: "インターネットで買い物をするのは、便利（　　　）怖いこともある。", a: "である一方で", ops: ["である一方で", "なので", "だから", "なら"] },
-    { q: "赤ちゃんは何でも口に（　　　）たがる。", a: "入れ", ops: ["入れ", "出し", "触れ", "取り"] },
-    { q: "ごめんね。約束の時間に（　　　）。", a: "間に合いそうになくて", ops: ["間に合いそうになくて", "間に合ったので", "間に合いながら", "間に合うけれど"] },
-    { q: "<ruby>危険<rt>きけん</rt></ruby>！池に（　　　）。", a: "入るな", ops: ["入るな", "入ろう", "入れる", "入った"] },
-    { q: "気に入ったものはつい（　　　）。", a: "買ってしまう", ops: ["買ってしまう", "買っている", "買っていた", "買わせる"] },
-    { q: "よく同じ<ruby>猫<rt>ねこ</rt></ruby>が来る。今日（　　　）2回見た。", a: "だけでも", ops: ["だけでも", "しか", "だけ", "ばかり"] },
-    { q: "今日は晴れると言っていたので、傘を（　　　）出かけた。", a: "持たないで", ops: ["持たないで", "持つので", "持ちながら", "持とうと"] },
-    { q: "受験勉強も大変だったが、大学に（　　　）もっと大変だった。", a: "入ってからの方が", ops: ["入ってからの方が", "入る前より", "入るとすぐ", "入ったばかり"] },
-    { q: "いつも味噌汁のにおい（　　　）。", a: "がしてくる", ops: ["がしてくる", "をしてくる", "がなる", "をなる"] },
-    { q: "明日会議があるのでこの仕事は今日中に（　　　）。", a: "やってしまいたい", ops: ["やってしまいたい", "やっていたので", "やっているから", "やるとき"] },
-        { q: "雨が降る(　　　 )、出かけません。", a: "なら", ops: ["なら", "だから", "まで", "だけ"] },
-        { q: "彼は<ruby>医者<rt>いしゃ</rt></ruby>に( 　　　)たいと思っています。", a: "なり", ops: ["なる", "なり", "なって", "なった"] },
-        { q: "この問題は私には難し( 　　　)ます。", a: "すぎ", ops: ["すぎ", "すぎる", "すぎて", "すぎだ"] },
-        { q: "時間があれば映画を見に行く(　　　 )です。", a: "つもり", ops: ["つもり", "べき", "はず", "よう"] },
-        { q: "彼は走る( 　　　)が速いです。", a: "の", ops: ["の", "こと", "もの", "は"] },
-        { q: "日本語を勉強し( 　　　)、日本へ行きたいです。", a: "て", ops: ["て", "で", "がら", "たり"] },
-        { q: "明日は雨が降るか( 　　　)分かりません。", a: "どうか", ops: ["どうか", "どう", "かどう", "なにか"] },
-        { q: "このケーキは甘すぎて食べられ(　　　 )。", a: "ません", ops: ["ません", "ないで", "ず", "ぬ"] },
-        { q: "彼は宿題をやらない( 　　　)寝てしまった。", a: "で", ops: ["で", "に", "と", "を"] },
-
-        { q: "駅まで歩いて10分(　　　 )かかります。", a: "ぐらい", ops: ["ぐらい", "だけ", "しか", "ほどで"] },
-        { q: "忙しくて昼ご飯を食べる(　　　 )なかった。", a: "暇（ひま）も", ops: ["暇（ひま）も", "ことも", "ものも", "わけも"] },
-        { q: "彼女は歌が上手(　　　 )、ダンスもできます。", a: "なだけでなく", ops: ["なだけでなく", "だけで", "しか", "くらい"] },
-        { q: "この仕事は誰でもできる(　　　 )簡単です。", a: "ほど", ops: ["ほど", "くら", "のに", "だけ"] },
-        { q: "これは私が作ったケーキ(　　　 )。", a: "です", ops: ["です", "だん", "でる", "します"] },
-        { q: "疲れたので少し休む(　　　 )にします。", a: "こと", ops: ["こと", "もの", "の", "わけ"] },
-        { q: "先生がおっしゃった( 　　　)、この問題は難しいです。", a: "とおり", ops: ["とおり", "ように", "みたい", "そう"] },
-        { q: "時間になった(　　　 )、始めましょう。", a: "ので", ops: ["ので", "のに", "でも", "しか"] },
-        { q: "彼は本を読み( 　　　)音楽を聞いています。", a: "ながら", ops: ["ながら", "て", "で", "たり"] },
-        { q: "日本に来てから寿司を食べる( 　　　)好きになりました。", a: "のが", ops: ["のが", "こと", "ものが", "わけが"] },
-   { q: "あの人はいつも＜親切＞です。", a: "しんせつ", ops: ["せんせい", "しんせい", "せつしん", "しんせつ"] },
-   { q: "＜科学＞の授業が好きです。。", a: "かがく", ops: ["かがく", "ががく", "がかく", "かくが"] },
-        { q: "昨日買った本をまだ読んで(　　　 )。", a: "いません", ops: ["いません", "ありません", "ませんだ", "ないん"] },
-        { q: "この問題は私には解ける(　　　 )ありません。", a: "わけでは", ops: ["わけでは", "では", "しか", "だけ"] },
-        { q: "彼は来る(　　　 )来ないか分かりません。", a: "か", ops: ["か", "の", "で", "は"] },
-        { q: "そんな危ないことはやめた(　　　 )いいです。", a: "ほうが", ops: ["ほうが", "だけが", "べきが", "ものが"] },
-        { q: "もっと早く来ればよかった(　　　 )思います。", a: "と", ops: ["と", "に", "で", "を"] },
-        { q: "彼は日本語が話せる( 　　　)になりました。", a: "よう", ops: ["よう", "ため", "こと", "まで"] },
-        { q: "この仕事は一人でできる( 　　　)ではありません。", a: "もの", ops: ["もの", "ことが", "ため", "よう"] },
-        { q: "夜遅くまで起きていた(　　　 )、<ruby>寝坊<rt>ねぼう</rt></ruby>しました。", a: "ので", ops: ["ので", "のに", "けど", "からで"] },
-        { q: "雨なのに<ruby>傘<rt>かさ</rt></ruby>を持たないで出かけて(　　　 )。", a: "しまった", ops: ["しまった", "しまう", "しまい", "しまって"] },
-        { q: "この問題は簡単(　　　 )見えますが、実は難しいです。", a: "そうに", ops: ["そうに", "ように", "みたい", "ほどに"] },
-        
-    { q: "ほしいけど、＜価格＞がわかりません。", a: "値段（ねだん）", ops: ["機能（きのう）", "中身（なかみ）", "値段（ねだん）", "原因（げんいん）"] },
-    { q: "梅雨の時期は、雨の日が続いて＜うんざり＞する。", a: "いやになる", ops: ["不安になる", "困る", "いやになる", "腹が立つ"] },
-    { q: "弟とけんかになって、＜つい＞叩いてしまった。", a: "思わず", ops: ["かなり", "思わず", "しっかり", "いきなり"] },
-    { q: "箱の中に余ったおかしを＜詰めた＞。", a: "いっぱい入れた", ops: ["いっぱい入れた", "きれいに置いた", "捨てた", "片づけた"] },
-    { q: "＜通勤＞には、１時間くらいかかります。", a: "仕事に行く", ops: ["学校で食べる", "学校に通う", "仕事をする", "仕事に行く"] },
-    { q: "英語のレポートが＜完成＞しました。", a: "できました", ops: ["できました", "書きました", "もらいました", "説明しました"] },
-    { q: "この写真を見て、＜ますます＞そこに行きたくなった。", a: "さらに", ops: ["だいぶ", "すごく", "かなり", "さらに"] },
-    { q: "よく、兄と＜そっくり＞だと言われます。", a: "似ている", ops: ["似ている", "仲がいい", "合わない", "出かける"] },
-    { q: "なにか、もっといい＜方法＞はありませんか。", a: "やり方", ops: ["話し方", "飲み方", "食べ方", "やり方"] },
-    { q: "林さんはいつも＜勝手＞に行動するので、よく部長に注意される。", a: "許可なく", ops: ["突然", "自然に", "不まじめに", "許可なく"] }
-    ,
-    { q: "長い時間スマホを見ていたら、目が＜いたく＞なった。", a: "痛く", ops: ["病く", "痛く", "症く", "疲く"] },
-    { q: "10年後の＜みらい＞は、どうなっているのでしょうか。", a: "未来", ops: ["未来", "来未", "末来", "末末"] },
-    { q: "ここにある飲み物は、＜じゆう＞に飲んでいいです。", a: "自由", ops: ["自申", "白由", "自中", "自由"] },
-    { q: "この店の料理は、味が＜うすい＞。", a: "薄い", ops: ["薄い", "細い", "軽い", "弱い"] },
-    { q: "この書類を田中さんに（　　　）ください。", a: "渡して", ops: ["持して", "渡して", "伝して", "連して"] },
-    { q: "このいすは＜かるい＞ですね。", a: "軽い", ops: ["軽い", "厚い", "短い", "重い"] },
-    { q: "夜になるとカエルの＜なき＞声が聞こえる。", a: "鳴き", ops: ["烏き", "鳥き", "島き", "鳴き"] },
-    { q: "久しぶりに＜うんてん＞をしました。", a: "運転", ops: ["軍軽", "運慶", "運転", "軍転"] },
-
-
-    { q: "飼っていた鳥が、＜にげて＞しまった。", a: "逃げて", ops: ["速げて", "造げて", "逃げて", "追げて"] },
-    { q: "この店は、日曜日は＜えいぎょう＞していない。", a: "営業", ops: ["栄行", "栄業", "営行", "営業"] },
-    { q: "待ち合わせの時間を（　　　）もらえる？", a: "変えて", ops: ["果えて", "可えて", "変えて", "加えて"] },
-    { q: "さっきの問題は、＜ふくざつ＞で難しかった。", a: "複雑", ops: ["複稚", "複雑", "復稚", "復雑"] },
-    { q: "まず＜さいしょ＞に、何をしたらいいですか。", a: "最初", ops: ["再始", "再初", "最始", "最初"] },
-    { q: "この辺りは、夜はとても＜しずか＞です。", a: "静か", ops: ["静か", "情か", "晴か", "清か"] },
-    { q: "事故の＜原因＞を調べる。", a: "げんいん", ops: ["ごんいん", "げんいん", "えんいん", "げいいん"] },
-    { q: "どちらにするか＜迷って＞いる。", a: "まよって", ops: ["こまって", "まいって", "まよって", "はかって"] },
-    { q: "＜恋愛＞<ruby>小説<rt>しょうせつ</rt></ruby>を読みます。", a: "れんあい", ops: ["れんあい", "へんあい", "こいあい", "れいあい"] },
-    { q: "アルバイトを＜募集＞します。", a: "ぼしゅう", ops: ["おうぼ", "れんしゅう", "ぼしゅう", "しゅうしゅう"] },
-    { q: "夜遅く一人で歩くのは＜危険＞だ。", a: "きけん", ops: ["ぎけん", "きげん", "ぎげん", "きけん"] },
-    { q: "大学で＜環境＞について勉強している。", a: "かんきょう", ops: ["かんぎょう", "がんきょう", "かんきょう", "がんぎょう"] },
-    { q: "家の前に＜畑＞があります。", a: "はたけ", ops: ["はたけ", "いけ", "たんぼ", "こや"] },
-    { q: "迷ったが、＜最後＞には決めた。", a: "けっきょく", ops: ["けっきょく", "ついでに", "せっかく", "そのうち"] },
-    { q: "＜徐々に＞良くなっている。", a: "少しずつ", ops: ["完全に", "かなり", "少しずつ", "ほとんど"] },
-    { q: "＜余計な＞話ばかりしている。", a: "必要ではない", ops: ["楽しい", "必要ではない", "大切な", "大変ではない"] },
-    { q: "<ruby>交差点<rt>こうさてん</rt></ruby>の＜先に＞川がある。", a: "向こう", ops: ["正面", "向こう", "手前", "そば"] },
-    { q: "本を電車に＜うっかり＞置いてきた。", a: "注意していなくて", ops: ["負担していなくて", "信用していなくて", "注意していなくて", "忘れていなくて"] },
-    { q: "<ruby>予約<rt>よやく</rt></ruby>を（　　　）したい。", a: "キャンセル", ops: ["テクニック", "キャンセル", "バーゲン", "セール"] },
-    { q: "大雨の（　　　）で遅れている。", a: "影響", ops: ["非常", "情報", "影響", "指示"] },
-    { q: "<ruby>係<rt>かかり</rt></ruby>の人に声を（　　　）ください。", a: "かけて", ops: ["出して", "言って", "鳴って", "かけて"] },
-    { q: "留学してみて（　　　）自分の国の良さがわかった。", a: "あらためて", ops: ["あらためて", "かえって", "けっして", "あらかじめ"] },
-    { q: "予約の時間を（　　　）する。", a: "変更", ops: ["変化", "変更", "交代", "交換"] },
-    { q: "試験に失敗して（　　　）を受けた。", a: "ショック", ops: ["チャレンジ", "マナー", "ショック", "チェック"] },
-    { q: "（　　　）になって本を読んでいた。", a: "むちゅう", ops: ["しゅうちゅう", "むちゅう", "とうぜん", "りっぱ"] },
-    { q: "部屋の中が（　　　）している。", a: "じめじめ", ops: ["ぽかぽか", "じめじめ", "どんどん", "そろそろ"] },
-    { q: "（　　　）<ruby>性格<rt>せいかく</rt></ruby>で<ruby>意見<rt>いけん</rt></ruby>を変えない。", a: "がんこな", ops: ["がんこな", "おせっかいな", "まじめな", "クールな"] },
-    { q: "<ruby>桜<rt>さくら</rt></ruby>の木が（　　　）いた。", a: "咲いて", ops: ["伸びて", "咲いて", "植えて", "進めて"] },
-
+{ q: "その＜調子＞でがんばりましょう。", a: "ちょうし", ops: ["ちょこ", "ちょし", "ちょうこ", "ちょうし"] }
   ],
   MID: [
     { q: "壊れやすいので、丁寧に＜扱って＞ください。", a: "あつかって", ops: ["とって", "ずって", "あつかって", "もって"] },
@@ -1690,11 +1517,9 @@ damageAudio.volume = 0.8;
 const criticalAudio = new Audio("sound/critical.mp3");
 criticalAudio.preload = "auto";
 criticalAudio.volume = 0.85;
-// ガチャを引いたときの効果音（sound/gacha.mp3 を配置）
 const gachaAudio = new Audio("sound/gacha.mp3");
 gachaAudio.preload = "auto";
 gachaAudio.volume = 0.85;
-// 育成画面を開く／ステータス強化時の効果音（sound/upgrade.mp3 を配置）
 const upgradeAudio = new Audio("sound/upgrade.mp3");
 upgradeAudio.preload = "auto";
 upgradeAudio.volume = 0.8;
@@ -1742,7 +1567,6 @@ function playBgm(path) {
     bgmAudio.load();
     currentBgmPath = path;
   }
-  // ブラウザの自動再生制限を避けるため、ユーザー操作後に再生する。
   if (!audioUnlocked) return;
   const playPromise = bgmAudio.play();
   if (playPromise && typeof playPromise.catch === "function") {
@@ -1795,11 +1619,9 @@ function unlockGameAudio() {
   document.removeEventListener("pointerdown", unlockGameAudio, true);
   document.removeEventListener("keydown", unlockGameAudio, true);
 }
-// capture=true でボタン側の処理より先に音声再生を許可する。
 document.addEventListener("pointerdown", unlockGameAudio, true);
 document.addEventListener("keydown", unlockGameAudio, true);
 
-// 別タブから戻った際も、現在の画面に合ったBGMを再開する。
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     bgmAudio.pause();
@@ -1812,8 +1634,6 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function resetGachaResult() {
-  // ガチャ画面を離れて戻ったとき、前回の結果表示だけを初期化する。
-  // 所持キャラ・コイン・EXPなどのセーブデータは変更しない。
   const orbImg = $("gachaOrbImg");
   const orbGif = $("gachaOrbGif");
   const orbEmoji = $("gachaOrbEmoji");
@@ -1824,7 +1644,7 @@ function resetGachaResult() {
   orbImg.removeAttribute("src");
   orbImg.classList.add("hidden");
   orbGif.classList.add("hidden");
-orbEmoji.src = "gacha_icon.gif";
+  orbEmoji.src = "gacha_icon.gif";
   orbEmoji.classList.remove("hidden");
   orb.classList.remove("spinning");
 
@@ -1834,9 +1654,6 @@ orbEmoji.src = "gacha_icon.gif";
 }
 
 // ==================== ランダム広告設定 ====================
-// 広告を増やすときは、この配列に { title, description, image, url, cta } を追加してください。
-// image は画像ファイルのパス（例: "ads/banner01.jpg"）。画像なしなら空文字でOK。
-// url はクリック先URL。外部リンクを使わない場合は "#" にしてください。
 const ADVERTISEMENTS = [
   {
     title: "楽天市場",
@@ -1858,7 +1675,7 @@ const ADVERTISEMENTS = [
     title: "楽天市場",
     description: "楽天市場で商品をチェック！",
     image: "https://hbb.afl.rakuten.co.jp/hsb/0eb4bbb6.0a5d235c.0eb4bbaa.95151395/",
-    url: "https://rpx.a8.net/svt/ejp?a8mat=4B7X57+82JKRE+2HOM+661TT&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26071033823_4B7X57_82JKRE_2HOM_661TT%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F",
+    url: "https://rpx.a8.net/svt/ejp?a8mat=4B7X57+82JKRE+2HOM+661TT&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26071033823_4B7X57_82JKRE_2HOM_661TT%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%2F",
     trackingPixel: "https://www17.a8.net/0.gif?a8mat=4B7X57+82JKRE+2HOM+661TT",
     cta: "楽天市場を見る ▶"
   }
@@ -1920,7 +1737,6 @@ function showScreen(id) {
   }
   if (id === "shopScreen") renderShop();
   if (id === "gachaScreen") {
-    // 戻ってきたタイミングでも初期化し、画面外で抽選が完了した場合にも対応。
     resetGachaResult();
     updateGachaUI();
   }
@@ -1986,6 +1802,7 @@ function startGame(resumeData = null) {
   isLocked = false;
   lasers = [];
   particles = [];
+  shockwaves = [];
 
   setBattlefield();
   const fixed = FIXED_BOSSES[selectedStage];
@@ -2099,7 +1916,6 @@ function spawnSubmonster() {
       clearSubmonster();
       return;
     }
-    // 正解・不正解の演出中は動きを止めるだけで、ステージ中は消さない。
     if (isLocked) return;
     const now = Date.now();
     const dt = Math.min(0.1, (now - lastTick) / 1000);
@@ -2141,7 +1957,7 @@ function loadQuestion() {
 
   const q = roundQuestions[currentIndex];
   $("questionTag").textContent = `MISSION ${String(currentIndex + 1).padStart(2, "0")}`;
- $("questionText").innerHTML = q.q;
+  $("questionText").innerHTML = q.q;
   updateHUD();
   setEnemyVisual();
 
@@ -2210,10 +2026,9 @@ function takePlayerDamage(bannerText) {
 
   const flash = $("damageFlash");
   flash.classList.remove("active"); void flash.offsetWidth; flash.classList.add("active");
-  const scr = $("battleScreen");
-  scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add("shake");
+  triggerBattleShake();
 
-  const rect = scr.getBoundingClientRect();
+  const rect = $("battleScreen").getBoundingClientRect();
   spawnPopup(rect.width / 2, rect.height * 0.56, "-1 HP!", "#fb7185");
 
   const fb = $("feedbackBanner");
@@ -2281,8 +2096,7 @@ function handleAnswer(tObj, answer) {
   void bossEl.offsetWidth;
   bossEl.classList.add("damaged");
 
-  const scr = $("battleScreen");
-  scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add("shake");
+  triggerBattleShake();
 
   const fb = $("feedbackBanner");
   fb.textContent = isCrit ? `✨ 会心の一撃！ ${damage} ダメージ！` : `🎯 HIT! ${damage} ダメージ！`;
@@ -2438,10 +2252,12 @@ function loop(now) {
 
 // ==================== リザルト ====================
 function finishGame() {
-  // サブモンスターはステージ終了時にのみ完全に片付ける。
   clearSubmonster();
   if (animId) { cancelAnimationFrame(animId); animId = null; }
   if (approachTimer) { clearTimeout(approachTimer); approachTimer = null; }
+  if (shakeResetTimer) { clearTimeout(shakeResetTimer); shakeResetTimer = null; }
+  $("battleScreen").classList.remove("shake");
+  $("battleScreen").style.transform = "translate3d(0, 0, 0) scale(1)";
   clearSavedRun();
 
   const won = bossHp <= 0;
@@ -2523,6 +2339,9 @@ $("modalConfirm").addEventListener("click", () => {
   $("quitModal").classList.add("hidden"); $("quitModal").classList.remove("flex");
   if (animId) { cancelAnimationFrame(animId); animId = null; }
   if (approachTimer) { clearTimeout(approachTimer); approachTimer = null; }
+  if (shakeResetTimer) { clearTimeout(shakeResetTimer); shakeResetTimer = null; }
+  $("battleScreen").classList.remove("shake");
+  $("battleScreen").style.transform = "translate3d(0, 0, 0) scale(1)";
   saveCurrentRun();
   showScreen("homeScreen");
 });
