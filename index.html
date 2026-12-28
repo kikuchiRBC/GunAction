@@ -532,12 +532,13 @@
   <div class="ad-dialog">
     <div class="text-[10px] font-black tracking-[0.2em] text-[#68e5ef]">SPONSORED</div>
     <div id="adTitle" class="text-xl font-black text-white mt-2">広告タイトル</div>
-    <a id="adLink" class="ad-banner-link" href="#" target="_blank" rel="noopener noreferrer">
+    <a id="adLink" class="ad-banner-link" href="#" target="_blank" rel="nofollow sponsored noopener noreferrer">
       <img id="adImage" class="ad-banner-image" alt="広告バナー" style="display:none">
       <div id="adPlaceholder" class="ad-banner-placeholder">YOUR AD</div>
       <div id="adDescription" class="text-sm font-bold text-[#d4daf7] px-2">広告の説明文</div>
       <div id="adCta" class="inline-block mt-3 px-5 py-2 rounded-full bg-gradient-to-r from-[#68e5ef] to-[#38e89e] text-[#10152d] text-sm font-black">詳しくはこちら ▶</div>
     </a>
+    <img id="adTrackingPixel" width="1" height="1" alt="" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
     <button id="closeAdBtn" type="button" class="ad-close-btn">広告を閉じてTOPへ</button>
   </div>
 </div>
@@ -1605,9 +1606,30 @@ orbEmoji.src = "gacha_icon.gif";
 // image は画像ファイルのパス（例: "ads/banner01.jpg"）。画像なしなら空文字でOK。
 // url はクリック先URL。外部リンクを使わない場合は "#" にしてください。
 const ADVERTISEMENTS = [
-  { title: "広告スペース A", description: "ここに広告の説明文を入力してください。", image: "", url: "#", cta: "詳しくはこちら ▶" },
-  { title: "広告スペース B", description: "おすすめの商品・サービスを紹介できます。", image: "", url: "#", cta: "サイトを見る ▶" },
-  { title: "広告スペース C", description: "バナー画像とリンク先を自由に設定できます。", image: "", url: "#", cta: "今すぐチェック ▶" }
+  {
+    title: "楽天市場",
+    description: "楽天市場で商品をチェック！",
+    image: "https://hbb.afl.rakuten.co.jp/hsb/0ec09ba3.bc2429d5.0eb4bbaa.95151395/",
+    url: "https://rpx.a8.net/svt/ejp?a8mat=4B7X57+82JKRE+2HOM+656YP&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26071033823_4B7X57_82JKRE_2HOM_656YP%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%2F",
+    trackingPixel: "https://www17.a8.net/0.gif?a8mat=4B7X57+82JKRE+2HOM+656YP",
+    cta: "楽天市場を見る ▶"
+  },
+  {
+    title: "楽天トラベル",
+    description: "楽天トラベルで旅行・宿泊先を探そう！",
+    image: "https://hbb.afl.rakuten.co.jp/hsb/0ea7f9a4.79280dcb.0ea7f99d.1ac92fca/153145/",
+    url: "https://rpx.a8.net/svt/ejp?a8mat=4B7X57+82JKRE+2HOM+6I9N5&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0eb4779e.5d30c5ba.0eb4779f.b871e4e3%2Fa26071033823_4B7X57_82JKRE_2HOM_6I9N5%3Fpc%3Dhttp%253A%252F%252Ftravel.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Ftravel.rakuten.co.jp%252F",
+    trackingPixel: "https://www17.a8.net/0.gif?a8mat=4B7X57+82JKRE+2HOM+6I9N5",
+    cta: "楽天トラベルを見る ▶"
+  },
+  {
+    title: "楽天市場",
+    description: "楽天市場で商品をチェック！",
+    image: "https://hbb.afl.rakuten.co.jp/hsb/0eb4bbb6.0a5d235c.0eb4bbaa.95151395/",
+    url: "https://rpx.a8.net/svt/ejp?a8mat=4B7X57+82JKRE+2HOM+661TT&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26071033823_4B7X57_82JKRE_2HOM_661TT%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F",
+    trackingPixel: "https://www17.a8.net/0.gif?a8mat=4B7X57+82JKRE+2HOM+661TT",
+    cta: "楽天市場を見る ▶"
+  }
 ];
 let lastAdIndex = -1;
 
@@ -1625,6 +1647,14 @@ function showRandomAd() {
   $("adDescription").textContent = ad.description || "";
   $("adCta").textContent = ad.cta || "詳しくはこちら ▶";
   $("adLink").href = ad.url || "#";
+  const trackingPixel = $("adTrackingPixel");
+  if (ad.trackingPixel) {
+    trackingPixel.src = ad.trackingPixel;
+    trackingPixel.style.display = "block";
+  } else {
+    trackingPixel.removeAttribute("src");
+    trackingPixel.style.display = "none";
+  }
   if (ad.image) {
     image.src = ad.image;
     image.alt = ad.title || "広告バナー";
