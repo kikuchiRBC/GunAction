@@ -297,10 +297,19 @@
 
   #battleScreen.shake { animation: screenShake 0.3s cubic-bezier(.36,.07,.19,.97); }
   @keyframes screenShake {
-    10%, 90% { transform: translate3d(-3px, 1px, 0); }
-    25%, 75% { transform: translate3d(4px, -2px, 0); }
-    50% { transform: translate3d(-5px, 2px, 0); }
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
   }
+  10%, 90% {
+    transform: translate3d(-3px, 1px, 0) scale(1);
+  }
+  25%, 75% {
+    transform: translate3d(4px, -2px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-5px, 2px, 0) scale(1);
+  }
+}
 
   .top-hud {
     position: relative; z-index: 25;
@@ -471,9 +480,15 @@
   }
   .skill-flash.active { animation: skillFlashAnim 0.65s ease-out; }
   @keyframes skillFlashAnim {
-    0% { opacity: 0.95; transform: scale(1.04); }
-    100% { opacity: 0; transform: scale(1); }
+  0% {
+    opacity: 0.95;
+    transform: none;
   }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
 
   .skill-cutin {
     position: absolute; left: 0; right: 0; top: 34%; z-index: 39;
