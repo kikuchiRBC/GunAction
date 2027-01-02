@@ -547,6 +547,74 @@
   font-weight: 500;
   color: #a7f3d0;
 }
+/* =================================
+   TOP画面・ステージ選択の表示修正
+================================= */
+
+/* TOP画面をスクロール可能にする */
+#homeScreen {
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  justify-content: flex-start !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 背景動画エリアの高さを制限 */
+#homeScreen .top-video-container {
+  min-height: 0 !important;
+  flex: 1 0 auto;
+  width: 100%;
+  overflow: visible;
+}
+
+/* メインコンテンツの高さ制限を解除 */
+#homeScreen .top-main-content {
+  min-height: 0 !important;
+  height: auto;
+  padding: 8px 12px 16px;
+  justify-content: flex-start;
+}
+
+/* キャラクター画像をスマホ向けに調整 */
+#homeScreen .home-chara-stage {
+  width: clamp(90px, 28vw, 140px);
+  height: clamp(90px, 28vw, 140px);
+  margin: 0 auto 5px;
+}
+
+/* ステージ選択パネル */
+#homeScreen .cyber-panel {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* ステージボタンを確実に表示 */
+#stageGrid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-height: 128px;
+  overflow-y: auto;
+}
+
+/* 出撃ボタン */
+#startBtn {
+  display: block;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+/* 小さい画面向け */
+@media (max-height: 700px) {
+  #homeScreen .home-chara-stage {
+    width: 85px;
+    height: 85px;
+  }
+
+  #homeScreen .top-main-content {
+    padding-top: 4px;
+  }
+}
+
 </style>
 </head>
 <body>
